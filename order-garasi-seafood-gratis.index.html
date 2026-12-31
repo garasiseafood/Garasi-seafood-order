@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order Garasi Seafood Ambarawa</title>
+<style>
+:root{--ink:#18251f;--muted:#68766e;--green:#176b4b;--bg:#f4f6f2;--line:#e3e9e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:#173d2e;color:white;padding:25px 18px 22px}header small{opacity:.8}h1{font-size:25px;margin:5px 0}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:760px;margin:auto;padding:16px}.tablebox,.item,.checkout{background:white;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
+.tablebox{display:flex;align-items:center;justify-content:space-between}.tablebox strong{font-size:18px}
+h2{font-size:17px;margin:20px 2px 10px}.item{display:flex;gap:12px;align-items:center}.info{flex:1}.info strong{display:block}.price{font-size:13px;color:var(--muted);margin-top:3px}
+.controls{display:flex;align-items:center;gap:9px}.controls button{width:34px;height:34px;border:0;border-radius:10px;background:#eaf2ed;color:var(--green);font-size:20px}.qty{min-width:15px;text-align:center;font-weight:700}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid #d8e0d9;border-radius:10px;padding:11px;font:inherit;background:white}textarea{min-height:68px;resize:vertical}
+.pay{display:flex;gap:10px;flex-wrap:wrap}.pay label{font-weight:500;margin:4px 0;display:flex;align-items:center;gap:6px}.pay input{width:auto}
+.total{display:flex;justify-content:space-between;font-weight:750;font-size:18px;margin:15px 0}
+.cta{width:100%;border:0;border-radius:12px;background:#16804f;color:white;padding:14px;font-size:16px;font-weight:750}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+</style>
+</head>
+<body>
+<header><small>MENU DIGITAL • GARASI SEAFOOD AMBARAWA</small><h1>Pesan dari Meja Anda</h1><p>Pilih menu, tulis catatan, lalu kirim pesanan ke WhatsApp kami.</p></header>
+<main>
+<h2>Menu seafood</h2>
+<div id="seafood"></div>
+<h2>Menu pendamping</h2>
+<div id="side"></div>
+<div class="checkout">
+<h2 style="margin:0 0 8px">Detail pesanan</h2>
+<label for="customer">Nama pemesan (opsional)</label><input id="customer" placeholder="Nama Anda">
+<label for="notes">Catatan pesanan</label><textarea id="notes" placeholder="Contoh: saus dipisah, tidak pedas, tambah enoki..."></textarea>
+<label>Metode pembayaran</label>
+<div class="pay">
+<label><input type="radio" name="payment" value="Tunai di kasir" checked> Tunai di kasir</label>
+<label><input type="radio" name="payment" value="QRIS/transfer"> QRIS / transfer</label>
+</div>
+<div class="total"><span>Total sementara</span><span id="total">Rp0</span></div>
+<button class="cta" onclick="sendOrder()">Kirim pesanan melalui WhatsApp</button>
+<div class="note">Pesanan akan dikirim ke WhatsApp Garasi Seafood Ambarawa. Pesanan dianggap masuk setelah admin membalas konfirmasi. Untuk menu dengan harga mengikuti ukuran/ketersediaan, silakan konfirmasi kepada admin.</div>
+</div>
+</main>
+<footer>Kupang Jetis, RT 02 RW 13, Ambarawa • Buka 11.00–20.00 WIB</footer>
+<script>
+const WA="6282144700045";
+const menus=[
+ {name:"Kerang campur",price:35000,group:"seafood"},
+ {name:"Kerang srimping",price:45000,group:"seafood"},
+ {name:"Kerang dara",price:35000,group:"seafood"},
+ {name:"Kerang tahu",price:25000,group:"seafood"},
+ {name:"Kerang ijo",price:30000,group:"seafood"},
+ {name:"Udang cumi",price:45000,group:"seafood"},
+ {name:"Cumi",price:40000,group:"seafood"},
+ {name:"Udang",price:45000,group:"seafood"},
+ {name:"Kentang",price:15000,group:"side"},
+ {name:"Nuget",price:15000,group:"side"},
+ {name:"Otak-otak",price:15000,group:"side"},
+ {name:"Fish roll",price:15000,group:"side"},
+ {name:"Ca kangkung",price:12000,group:"side"},
+ {name:"Ca toge",price:10000,group:"side"},
+ {name:"Pakcoy",price:15000,group:"side"}
+];
+const qty={};
+const rupiah=n=>"Rp"+n.toLocaleString("id-ID");
+function render(group,id){
+ document.getElementById(id).innerHTML=menus.filter(m=>m.group===group).map(m=>`
+ <div class="item"><div class="info"><strong>${m.name}</strong><div class="price">${rupiah(m.price)}</div></div>
+ <div class="controls"><button onclick="change('${m.name}',-1)">−</button><span class="qty" id="q-${m.name.replaceAll(' ','-')}">0</span><button onclick="change('${m.name}',1)">+</button></div></div>`).join("");
+}
+function change(name,delta){qty[name]=Math.max(0,(qty[name]||0)+delta);document.getElementById("q-"+name.replaceAll(' ','-')).textContent=qty[name];updateTotal()}
+function updateTotal(){let sum=menus.reduce((s,m)=>s+m.price*(qty[m.name]||0),0);document.getElementById("total").textContent=rupiah(sum)}
+function sendOrder(){
+ const chosen=menus.filter(m=>(qty[m.name]||0)>0);
+ const customer=document.getElementById("customer").value.trim();
+ if(!customer){alert("Silakan isi nama pemesan.");return}
+ if(!chosen.length){alert("Silakan pilih minimal satu menu.");return}
+ const total=chosen.reduce((s,m)=>s+m.price*qty[m.name],0);
+ const payment=document.querySelector('input[name="payment"]:checked').value;
+ let lines=chosen.map(m=>`- ${m.name} x${qty[m.name]} = ${rupiah(m.price*qty[m.name])}`).join("\n");
+ const msg=`Halo Garasi Seafood Ambarawa, saya ingin memesan:\n\nNama pemesan: ${customer}\n\n${lines}\n\nTotal sementara: ${rupiah(total)}\nPembayaran: ${payment}\nCatatan: ${document.getElementById("notes").value.trim()||"-"}\n\nMohon konfirmasi pesanan saya. Terima kasih.`;
+ window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank");
+}
+render("seafood","seafood");render("side","side");
+</script>
+</body></html>
