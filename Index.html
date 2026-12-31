@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order Garasi Seafood Ambarawa</title>
+<style>
+:root{--ink:#18251f;--muted:#68766e;--green:#176b4b;--bg:#f4f6f2;--line:#e3e9e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:#173d2e;color:white;padding:25px 18px 22px}header small{opacity:.8}h1{font-size:25px;margin:5px 0}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{max-width:760px;margin:auto;padding:16px}.item,.checkout{background:white;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:20px 2px 10px}.item strong{display:block}.price{font-size:13px;color:var(--muted);margin-top:3px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.options label{margin:0}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid #d8e0d9;border-radius:10px;padding:11px;font:inherit;background:white}textarea{min-height:68px;resize:vertical}
+.controls{display:flex;align-items:center;gap:9px;margin-top:12px}.controls button{width:36px;height:36px;border:0;border-radius:10px;background:#eaf2ed;color:var(--green);font-size:20px}.qty{min-width:18px;text-align:center;font-weight:700}
+.pay{display:flex;gap:10px;flex-wrap:wrap}.pay label{font-weight:500;margin:4px 0;display:flex;align-items:center;gap:6px}.pay input{width:auto}
+.total{display:flex;justify-content:space-between;font-weight:750;font-size:18px;margin:15px 0}
+.cta{width:100%;border:0;border-radius:12px;background:#16804f;color:white;padding:14px;font-size:16px;font-weight:750}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+@media(max-width:480px){.options{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><small>MENU DIGITAL • GARASI SEAFOOD AMBARAWA</small><h1>Pesan dari Meja Anda</h1><p>Pilih menu, saus dan level pedas. Pesanan dikirim ke WhatsApp kami.</p></header>
+<main>
+<div class="note">Pilih saus dan level untuk setiap menu seafood. Harga tambahan level pedas dihitung otomatis. Harga paket Ambyar merupakan rentang; harga akhir dikonfirmasi admin sesuai stok dan ukuran.</div>
+<div id="menu"></div>
+<div class="checkout">
+<h2 style="margin:0 0 8px">Detail pesanan</h2>
+<label for="customer">Nama pemesan</label><input id="customer" placeholder="Nama Anda">
+<label for="notes">Catatan tambahan</label><textarea id="notes" placeholder="Catatan tambahan untuk dapur..."></textarea>
+<label>Metode pembayaran</label>
+<div class="pay">
+<label><input type="radio" name="payment" value="Tunai saat pengambilan" checked> Tunai saat pengambilan</label>
+<label><input type="radio" name="payment" value="QRIS/transfer"> QRIS / transfer</label>
+</div>
+<div class="total"><span>Total sementara*</span><span id="total">Rp0</span></div>
+<button class="cta" onclick="sendOrder()">Kirim pesanan melalui WhatsApp</button>
+<div class="note">*Total belum termasuk menu dengan harga rentang. Admin akan mengonfirmasi harga akhir dan ketersediaan. Pesanan dianggap masuk setelah admin membalas konfirmasi.</div>
+</div>
+</main>
+<footer>Kupang Jetis, RT 02 RW 13, Ambarawa • Buka 11.00–20.00 WIB</footer>
+<script>
+const WA="6282144700045";
+const sauceLevels={
+ "Saus Padang":["Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"],
+ "Pedas Asam Manis":["Tidak pedas","Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"],
+ "Saus Tiram":["Tidak pedas","Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"],
+ "Lada Hitam":["Tidak pedas","Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"]
+};
+const menus=[
+ {name:"Kerang campur",price:35000,group:"Seafood"},
+ {name:"Kerang srimping",price:45000,group:"Seafood"},
+ {name:"Kerang dara",price:35000,group:"Seafood"},
+ {name:"Kerang tahu",price:25000,group:"Seafood"},
+ {name:"Kerang ijo",price:30000,group:"Seafood"},
+ {name:"Udang cumi",price:45000,group:"Seafood"},
+ {name:"Cumi",price:40000,group:"Seafood"},
+ {name:"Udang",price:45000,group:"Seafood"},
+ {name:"Udang cumi mix kerang",price:65000,group:"Seafood"},
+ {name:"Udang mix kerang",price:80000,group:"Seafood"},
+ {name:"Cumi mix kerang",price:75000,group:"Seafood"},
+ {name:"Kepiting mix udang cumi",price:85000,group:"Kepiting mix"},
+ {name:"Kepiting mix udang",price:90000,group:"Kepiting mix"},
+ {name:"Kepiting mix cumi",price:85000,group:"Kepiting mix"},
+ {name:"Kepiting mix kerang",price:85000,group:"Kepiting mix"},
+ {name:"Kepiting telur",min:100000,max:150000,group:"Kepiting"},
+ {name:"Kepiting tanggung",price:60000,group:"Kepiting"},
+ {name:"Ambyar Lumayan",min:100000,max:120000,group:"Paket Ambyar",range:true},
+ {name:"Ambyar Besar (1 kepiting)",min:150000,max:185000,group:"Paket Ambyar",range:true},
+ {name:"Ambyar Besar (2 kepiting)",price:185000,group:"Paket Ambyar"},
+ {name:"Ambyar Kepiting Telur",min:200000,max:250000,group:"Paket Ambyar",range:true},
+ {name:"Ambyar Kepiting Super",min:200000,max:300000,group:"Paket Ambyar",range:true},
+ {name:"Chicken Wings",price:35000,group:"Menu Goreng",fried:true},
+ {name:"Udang Crispy",price:50000,group:"Menu Goreng",fried:true},
+ {name:"Cumi Crispy",price:45000,group:"Menu Goreng",fried:true},
+ {name:"Udang Mix Cumi Crispy",price:50000,group:"Menu Goreng",fried:true},
+ {name:"Kentang",price:15000,group:"Menu Pendamping",fried:true},
+ {name:"Nuget",price:15000,group:"Menu Pendamping",fried:true},
+ {name:"Otak-otak",price:15000,group:"Menu Pendamping",fried:true},
+ {name:"Fish roll",price:15000,group:"Menu Pendamping",fried:true},
+ {name:"Ca kangkung",price:12000,group:"Menu Pendamping",kangkung:true},
+ {name:"Ca toge",price:10000,group:"Menu Pendamping",fried:true},
+ {name:"Pakcoy",price:15000,group:"Menu Pendamping",fried:true}
+];
+const state={};
+const rupiah=n=>"Rp"+n.toLocaleString("id-ID");
+function safe(s){return s.replace(/[^a-z0-9]/gi,"-").toLowerCase()}
+function card(m){
+ const id=safe(m.name);state[id]={qty:0,sauce:"Saus Padang",level:m.kangkung?"Tidak pedas":"Sedang"};
+ let price=m.range?rupiah(m.min)+"–"+rupiah(m.max):rupiah(m.price);
+ let controls=`<div class="controls"><button type="button" onclick="change('${id}',-1)">−</button><span class="qty" id="q-${id}">0</span><button type="button" onclick="change('${id}',1)">+</button></div>`;
+ let opts="";
+ if(!m.fried&&!m.kangkung){
+  opts=`<div class="options"><div><label for="s-${id}">Pilihan saus</label><select id="s-${id}" onchange="setSauce('${id}',this.value)">${Object.keys(sauceLevels).map(s=>`<option>${s}</option>`).join("")}</select></div><div><label for="l-${id}">Level pedas</label><select id="l-${id}" onchange="setLevel('${id}',this.value)">${sauceLevels["Saus Padang"].map(x=>`<option>${x}</option>`).join("")}</select></div></div>`;
+ } else if(m.kangkung){
+  opts=`<div><label for="l-${id}">Level pedas</label><select id="l-${id}" onchange="setLevel('${id}',this.value)"><option>Tidak pedas</option><option>Sedang</option></select></div>`;
+ }
+ return `<section class="item"><strong>${m.name}</strong><div class="price">${price}${m.range?" (harga akhir dikonfirmasi admin)":""}</div>${opts}${controls}</section>`;
+}
+function render(){let groups=[...new Set(menus.map(m=>m.group))];document.getElementById("menu").innerHTML=groups.map(g=>`<h2>${g}</h2>${menus.filter(m=>m.group===g).map(card).join("")}`).join("");}
+function setSauce(id,s){state[id].sauce=s;let el=document.getElementById("l-"+id);let prev=state[id].level;let levels=sauceLevels[s];el.innerHTML=levels.map(x=>`<option ${x===prev?"selected":""}>${x}</option>`).join("");if(!levels.includes(prev)){state[id].level=levels[0];el.value=levels[0];}}
+function setLevel(id,l){state[id].level=l;updateTotal()}
+function change(id,d){state[id].qty=Math.max(0,state[id].qty+d);document.getElementById("q-"+id).textContent=state[id].qty;updateTotal()}
+function extra(m){let l=state[safe(m.name)].level;return l.startsWith("Pedas banget")?5000:l.startsWith("Pedas")?2000:0}
+function updateTotal(){let sum=0;menus.forEach(m=>{let s=state[safe(m.name)];if(!m.range)sum+=(m.price+((!m.fried&&!m.kangkung)?extra(m):0))*s.qty;});document.getElementById("total").textContent=rupiah(sum)}
+function sendOrder(){
+ const customer=document.getElementById("customer").value.trim();
+ const chosen=menus.filter(m=>state[safe(m.name)].qty>0);
+ if(!customer){alert("Silakan isi nama pemesan.");return}
+ if(!chosen.length){alert("Silakan pilih minimal satu menu.");return}
+ let total=0,hasRange=false;
+ const lines=chosen.map(m=>{let s=state[safe(m.name)],line=`- ${m.name} x${s.qty} (${m.range?rupiah(m.min)+"–"+rupiah(m.max):rupiah(m.price)})`;if(!m.fried&&!m.kangkung)line+=`, ${s.sauce}, ${s.level}`;else if(m.kangkung)line+=`, level: ${s.level}`;if(m.range)hasRange=true;else total+=(m.price+((!m.fried&&!m.kangkung)?extra(m):0))*s.qty;return line;});
+ const payment=document.querySelector('input[name="payment"]:checked').value;
+ const msg=`Halo Garasi Seafood Ambarawa, saya ingin memesan:\n\nNama pemesan: ${customer}\n\n${lines.join("\n")}\n\nTotal sementara menu berharga tetap: ${rupiah(total)}${hasRange?"\nHarga paket dengan rentang menunggu konfirmasi admin.":""}\nPembayaran: ${payment}\nCatatan: ${document.getElementById("notes").value.trim()||"-"}\n\nMohon konfirmasi pesanan dan harga akhir. Terima kasih.`;
+ window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank");
+}
+render();updateTotal();
+</script>
+</body></html>
