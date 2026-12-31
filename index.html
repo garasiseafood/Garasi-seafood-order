@@ -61,7 +61,11 @@ const groups = [
 ["Menu Goreng",[
 ["Chicken Wings",35000],["Udang Crispy",50000],["Cumi Crispy",45000],["Udang Mix Cumi Crispy",50000]]],
 ["Menu Pendamping",[
-["Kentang",15000],["Nuget",15000],["Otak-otak",15000],["Fish roll",15000],["Ca kangkung",12000],["Ca toge",10000],["Pakcoy",15000]]]
+["Kentang",15000],["Nuget",15000],["Otak-otak",15000],["Fish roll",15000],["Ca kangkung",12000],["Ca toge",10000],["Pakcoy",15000]]],
+["Nasi",[
+["Nasi putih (per porsi)",5000],["Nasi putih (per bakul)",20000]]],
+["Minuman",[
+["Teh",5000],["Jeruk",6000],["Soda gembira",18000],["Lemontea",6000],["Le Minerale",5000]]]
 ];
 const sauces=["Saus Padang","Pedas Asam Manis","Saus Tiram","Lada Hitam"];
 const levels=["Tidak pedas","Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"];
@@ -69,6 +73,7 @@ const rupiah=n=>"Rp"+Number(n).toLocaleString("id-ID");
 function itemHTML(name,price,idx,group){
  const isFried=group==="Menu Goreng";
  const isKangkung=name==="Ca kangkung";
+ const isHotCold=["Teh","Jeruk","Lemontea"].includes(name);
  const range=typeof price==="string";
  let opts="";
  if(["Seafood","Kepiting Mix","Kepiting","Paket Ambyar"].includes(group)){
@@ -76,6 +81,8 @@ function itemHTML(name,price,idx,group){
    <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${levels.map(x=>`<option>${x}</option>`).join("")}</select>`;
  } else if(isKangkung){
    opts=`<label>Level pedas</label><select class="level"><option value="">Pilih level</option><option>Tidak pedas</option><option>Sedang</option></select>`;
+ } else if(isHotCold){
+   opts=`<label>Penyajian</label><select class="serving"><option value="">Pilih penyajian</option><option>Es</option><option>Panas</option></select>`;
  }
  return `<div class="item" data-name="${name}" data-price="${range?"range":price}" data-group="${group}">
  <div class="itemtop"><span>${name}</span><span class="price">${range?price:rupiah(price)}</span></div>
@@ -114,8 +121,10 @@ function sendOrder(){
  let detail=`${q} x ${name}`;
  const sauce=el.querySelector(".sauce")?.value;
  const level=el.querySelector(".level")?.value;
+ const serving=el.querySelector(".serving")?.value;
  if(sauce)detail+=` | ${sauce}`;
  if(level)detail+=` | ${level}`;
+ if(serving)detail+=` | ${serving}`;
  if(price==="range"){detail+=" | Harga dikonfirmasi admin";hasRange=true;}
  else {total+=q*Number(price);detail+=` | ${rupiah(Number(price)*q)}`;}
  lines.push(detail);
