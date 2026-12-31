@@ -72,8 +72,8 @@ function itemHTML(name,price,idx,group){
  const range=typeof price==="string";
  let opts="";
  if(["Seafood","Kepiting Mix","Kepiting","Paket Ambyar"].includes(group)){
-   opts=`<label>Saus</label><select class="sauce"><option value="">Pilih saus</option>${sauces.map(s=>`<option>${s}</option>`).join("")}</select>
-   <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${(name==="Saus Padang"?["Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"]:levels).map(x=>`<option>${x}</option>`).join("")}</select>`;
+   opts=`<label>Saus</label><select class="sauce" onchange="updateSpice(this)"><option value="">Pilih saus</option>${sauces.map(s=>`<option>${s}</option>`).join("")}</select>
+   <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${levels.map(x=>`<option>${x}</option>`).join("")}</select>`;
  } else if(isKangkung){
    opts=`<label>Level pedas</label><select class="level"><option value="">Pilih level</option><option>Tidak pedas</option><option>Sedang</option></select>`;
  }
@@ -84,6 +84,15 @@ function itemHTML(name,price,idx,group){
  </div>`;
 }
 document.getElementById("menu").innerHTML=groups.map(([g,items])=>`<h2>${g}</h2>${items.map(([n,p])=>itemHTML(n,p,0,g)).join("")}`).join("");
+function updateSpice(sauceSelect){
+ const item=sauceSelect.closest(".item");
+ const level=item.querySelector(".level");
+ const choices=sauceSelect.value==="Saus Padang"
+   ? ["Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"]
+   : levels;
+ level.innerHTML='<option value="">Pilih level</option>'+choices.map(x=>`<option>${x}</option>`).join("");
+ level.value="";
+}
 document.getElementById("menu").addEventListener("input",updateTotal);
 document.getElementById("menu").addEventListener("change",updateTotal);
 function updateTotal(){
