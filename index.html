@@ -61,24 +61,27 @@ const groups = [
 ["Menu Goreng",[
 ["Chicken Wings",35000],["Udang Crispy",50000],["Cumi Crispy",45000],["Udang Mix Cumi Crispy",50000]]],
 ["Menu Pendamping",[
-["Kentang",15000],["Nuget",15000],["Otak-otak",15000],["Fish roll",15000],["Ca kangkung",12000],["Ca toge",10000],["Pakcoy",15000]]],
+["Kentang",15000],["Nuget",15000],["Otak-otak",15000],["Fish roll",15000],["Ca kangkung",12000],["Ca toge",10000]]],
 ["Nasi",[
 ["Nasi putih (per porsi)",5000],["Nasi putih (per bakul)",20000]]],
 ["Minuman",[
-["Teh",5000],["Jeruk",6000],["Soda gembira",18000],["Lemontea",6000],["Le Minerale",5000]]]
+["Teh",5000],["Jeruk",6000],["Soda gembira",18000],["Lemontea",6000],["Le Minerale",5000]]],
+["Minuman Tekoan",[
+["Teh 1 teko",20000],["Jeruk 1 teko",30000]]]
 ];
 const sauces=["Saus Padang","Pedas Asam Manis","Saus Tiram","Lada Hitam"];
 const levels=["Tidak pedas","Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"];
 const rupiah=n=>"Rp"+Number(n).toLocaleString("id-ID");
 function itemHTML(name,price,idx,group){
  const isFried=group==="Menu Goreng";
- const isKangkung=name==="Ca kangkung";
- const isHotCold=["Teh","Jeruk","Lemontea"].includes(name);
+ const isKangkung=["Ca kangkung","Ca toge"].includes(name);
+ const isHotCold=["Teh","Jeruk","Lemontea","Teh 1 teko","Jeruk 1 teko"].includes(name);
  const range=typeof price==="string";
  let opts="";
  if(["Seafood","Kepiting Mix","Kepiting","Paket Ambyar"].includes(group)){
    opts=`<label>Saus</label><select class="sauce" onchange="updateSpice(this)"><option value="">Pilih saus</option>${sauces.map(s=>`<option>${s}</option>`).join("")}</select>
-   <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${levels.map(x=>`<option>${x}</option>`).join("")}</select>`;
+   <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${levels.map(x=>`<option>${x}</option>`).join("")}</select>
+   <label>Jagung</label><select class="corn"><option value="">Pilih tambahan jagung</option><option>Dengan jagung</option><option>Tanpa jagung</option></select>`;
  } else if(isKangkung){
    opts=`<label>Level pedas</label><select class="level"><option value="">Pilih level</option><option>Tidak pedas</option><option>Sedang</option></select>`;
  } else if(isHotCold){
@@ -113,7 +116,7 @@ function updateTotal(){
 function sendOrder(){
  const customer=document.getElementById("customer").value.trim();
  if(!customer){alert("Mohon isi nama pemesan.");document.getElementById("customer").focus();return;}
- let lines=[],total=0,hasRange=false;
+ let lines=[],total=0,hasRange=false,invalid=false;
  document.querySelectorAll(".item").forEach(el=>{
  const q=Math.max(0,Number(el.querySelector(".qty").value)||0);
  if(!q)return;
@@ -121,14 +124,23 @@ function sendOrder(){
  let detail=`${q} x ${name}`;
  const sauce=el.querySelector(".sauce")?.value;
  const level=el.querySelector(".level")?.value;
+ const corn=el.querySelector(".corn")?.value;
  const serving=el.querySelector(".serving")?.value;
+ if(el.querySelector(".sauce") && (!sauce || !level || !corn)){
+   alert(`Lengkapi pilihan saus, level pedas, dan jagung untuk menu ${name}.`);
+   el.scrollIntoView({behavior:"smooth",block:"center"});
+   invalid=true;
+   return;
+ }
  if(sauce)detail+=` | ${sauce}`;
  if(level)detail+=` | ${level}`;
+ if(corn)detail+=` | ${corn}`;
  if(serving)detail+=` | ${serving}`;
  if(price==="range"){detail+=" | Harga dikonfirmasi admin";hasRange=true;}
  else {total+=q*Number(price);detail+=` | ${rupiah(Number(price)*q)}`;}
  lines.push(detail);
  });
+ if(invalid){alert("Lengkapi pilihan saus, level pedas, dan jagung pada semua menu seafood yang dipesan.");return;}
  if(!lines.length){alert("Pilih minimal satu menu.");return;}
  const payment=document.getElementById("payment").value;
  const notes=document.getElementById("notes").value.trim();
