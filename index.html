@@ -71,7 +71,7 @@ function itemHTML(name,price,idx,group){
  const isKangkung=name==="Ca kangkung";
  const range=typeof price==="string";
  let opts="";
- if(!isFried && !isKangkung){
+ if(["Seafood","Kepiting Mix","Kepiting","Paket Ambyar"].includes(group)){
    opts=`<label>Saus</label><select class="sauce"><option value="">Pilih saus</option>${sauces.map(s=>`<option>${s}</option>`).join("")}</select>
    <label>Level pedas</label><select class="level"><option value="">Pilih level</option>${(name==="Saus Padang"?["Sedang","Pedas (+Rp2.000)","Pedas banget (+Rp5.000)"]:levels).map(x=>`<option>${x}</option>`).join("")}</select>`;
  } else if(isKangkung){
