@@ -49,13 +49,11 @@ small{color:#666}.empty{color:#777;font-size:13px}
 <section class="summary">
 <h2>Detail Pesanan</h2>
 <div class="field"><label for="customer">Nama pemesan *</label><input id="customer" placeholder="Masukkan nama" required></div>
-<div class="field"><label for="orderType">Pesanan *</label><select id="orderType" required><option value="">Pilih makan di tempat atau bungkus</option><option value="Makan di tempat">Makan di tempat</option><option value="Bungkus">Bungkus</option></select></div>
-<div class="field"><label for="orderTime">Jam pesanan *</label><input id="orderTime" type="time" required></div>
 <div class="field"><label for="payment">Metode pembayaran *</label><select id="payment"><option value="Tunai saat pengambilan">Tunai saat pengambilan</option><option value="QRIS / transfer">QRIS / transfer</option></select></div>
-<div class="field"><label for="notes">Catatan tambahan (opsional)</label><textarea id="notes" rows="3"></textarea></div>
-<p>Estimasi total menu dengan harga tetap:</p>
+<div class="field"><label for="notes">Catatan tambahan (opsional)</label><textarea id="notes" rows="3" placeholder="Contoh: tidak pakai bawang..."></textarea></div>
+<p>Estimasi total (termasuk tambahan level pedas):</p>
 <div class="total" id="total">Rp0</div>
-<small>Menu dengan rentang harga belum dihitung ke total. Harga akhirnya dikonfirmasi admin.</small>
+<small>Menu dengan rentang harga belum dihitung ke total. Tambahan level pedas tetap dicantumkan dan harga akhirnya dikonfirmasi admin.</small>
 <button onclick="sendOrder()">Kirim Pesanan via WhatsApp</button>
 </section>
 </main>
@@ -117,11 +115,19 @@ function updateSpice(sauceSelect){
 }
 document.getElementById("menu").addEventListener("input",updateTotal);
 document.getElementById("menu").addEventListener("change",updateTotal);
+// Biaya tambahan level pedas harus masuk ke total, bukan hanya tampil di keterangan.
+function levelExtra(levelValue){
+ const match=String(levelValue||"").match(/\+Rp([\d.]+)/i);
+ return match ? Number(match[1].replace(/\./g,"")) : 0;
+}
 function updateTotal(){
  let total=0;
  document.querySelectorAll(".item").forEach(el=>{
  const q=Math.max(0,Number(el.querySelector(".qty").value)||0);
- if(el.dataset.price!=="range") total+=q*Number(el.dataset.price);
+ if(!q || el.dataset.price==="range") return;
+ const level=el.querySelector(".level")?.value || "";
+ const unitPrice=Number(el.dataset.price)+levelExtra(level);
+ total+=q*unitPrice;
  });
  document.getElementById("total").textContent=rupiah(total);
 }
@@ -148,19 +154,23 @@ function sendOrder(){
  if(level)detail+=` | ${level}`;
  if(corn)detail+=` | ${corn}`;
  if(serving)detail+=` | ${serving}`;
- if(price==="range"){detail+=" | Harga dikonfirmasi admin";hasRange=true;}
- else {total+=q*Number(price);detail+=` | ${rupiah(Number(price)*q)}`;}
+ const extra=levelExtra(level);
+ if(price==="range"){
+   detail+=" | Harga dikonfirmasi admin";
+   if(extra) detail+=` | Tambahan level pedas ${rupiah(extra)}/item`;
+   hasRange=true;
+ } else {
+   const unitPrice=Number(price)+extra;
+   total+=q*unitPrice;
+   detail+=` | ${rupiah(unitPrice*q)}`;
+ }
  lines.push(detail);
  });
  if(invalid){alert("Lengkapi pilihan saus, level pedas, dan jagung pada semua menu seafood yang dipesan.");return;}
  if(!lines.length){alert("Pilih minimal satu menu.");return;}
- const orderType=document.getElementById("orderType").value;
- const orderTime=document.getElementById("orderTime").value;
- if(!orderType){alert("Silakan pilih makan di tempat atau bungkus.");document.getElementById("orderType").focus();return;}
- if(!orderTime){alert("Mohon isi jam pesanan.");document.getElementById("orderTime").focus();return;}
  const payment=document.getElementById("payment").value;
  const notes=document.getElementById("notes").value.trim();
- let msg=`PESANAN GARASI SEAFOOD AMBARAWA%0A%0ANama: ${customer}%0AJenis pesanan: ${orderType}%0AJam pesanan: ${orderTime}%0A%0A${lines.join("%0A")}%0A%0AEstimasi total menu harga tetap: ${rupiah(total)}${hasRange?"%0A*Catatan: Harga menu rentang akan dikonfirmasi admin.":""}%0APembayaran: ${payment}${notes?"%0ACatatan: "+notes:""}%0A%0AMohon konfirmasi pesanan saya.`;
+ let msg=`PESANAN GARASI SEAFOOD AMBARAWA%0A%0ANama: ${customer}%0A%0A${lines.join("%0A")}%0A%0AEstimasi total termasuk tambahan level pedas: ${rupiah(total)}${hasRange?"%0A*Catatan: Harga menu rentang akan dikonfirmasi admin.":""}%0APembayaran: ${payment}${notes?"%0ACatatan: "+notes:""}%0A%0AMohon konfirmasi pesanan saya.`;
  window.location.href="https://wa.me/6282144700045?text="+encodeURIComponent(decodeURIComponent(msg));
 }
 </script>
